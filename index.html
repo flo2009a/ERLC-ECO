@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERLC Economy Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080b12;
+  --bg2: #0e1420;
+  --bg3: #141c2e;
+  --card: #111827;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --accent: #3b82f6;
+  --accent-dim: rgba(59,130,246,0.15);
+  --green: #22c55e;
+  --green-dim: rgba(34,197,94,0.12);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.12);
+  --purple: #a855f7;
+  --purple-dim: rgba(168,85,247,0.12);
+  --text: #f1f5f9;
+  --text2: #64748b;
+  --text3: #334155;
+  --font-display: 'Rajdhani', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* SETUP SCREEN */
+#setup-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  position: relative;
+}
+
+#setup-screen::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(59,130,246,0.08) 0%, transparent 60%),
+              radial-gradient(ellipse at 70% 80%, rgba(168,85,247,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.setup-box {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 48px;
+  width: 480px;
+  position: relative;
+  z-index: 1;
+}
+
+.setup-logo {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.setup-logo span { color: var(--accent); }
+.setup-sub { color: var(--text2); font-size: 14px; margin-bottom: 32px; }
+
+.setup-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.setup-input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  margin-bottom: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.setup-input:focus { border-color: var(--accent); }
+.setup-input::placeholder { color: var(--text2); }
+
+.setup-hint {
+  font-size: 12px;
+  color: var(--text2);
+  margin-top: -12px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.setup-hint a { color: var(--accent); text-decoration: none; }
+
+.saved-hint {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--green-dim);
+  border: 1px solid rgba(34,197,94,0.25);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--green);
+}
+.saved-hint button {
+  background: none;
+  border: none;
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+.saved-hint button:hover { color: var(--red); }
+
+.btn-primary {
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.1s;
+}
+
+.btn-primary:hover { opacity: 0.9; }
+.btn-primary:active { transform: scale(0.99); }
+
+/* MAIN APP */
+#app { display: none; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  position: fixed;
+  left: 0; top: 0; bottom: 0;
+  width: 240px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+}
+
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.logo-text span { color: var(--accent); }
+.logo-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+.server-selector {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.server-select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+}
+
+.nav-section {
+  padding: 16px 12px 8px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin: 0 8px 2px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text2);
+  transition: all 0.15s;
+  border: none;
+  background: none;
+  width: calc(100% - 16px);
+  text-align: left;
+}
+
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active { background: var(--accent-dim); color: var(--accent); }
+
+.nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.user-badge {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: var(--bg3);
+  border-radius: 8px;
+}
+
+.user-avatar {
+  width: 32px; height: 32px;
+  background: var(--accent-dim);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.user-name { font-size: 13px; font-weight: 500; }
+.user-role { font-size: 11px; color: var(--text2); }
+
+/* MAIN CONTENT */
+.main {
+  margin-left: 240px;
+  padding: 32px;
+  min-height: 100vh;
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-title {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.page-sub { font-size: 14px; color: var(--text2); }
+
+/* STAT CARDS */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.stat-card.blue::before { background: var(--accent); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.amber::before { background: var(--amber); }
+.stat-card.purple::before { background: var(--purple); }
+.stat-card.red::before { background: var(--red); }
+
+.stat-label { font-size: 12px; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-value { font-family: var(--font-display); font-size: 26px; font-weight: 700; }
+.stat-value.blue { color: var(--accent); }
+.stat-value.green { color: var(--green); }
+.stat-value.amber { color: var(--amber); }
+.stat-value.purple { color: var(--purple); }
+.stat-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+/* CARDS */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* TABLES */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* BADGES */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.badge-green { background: var(--green-dim); color: var(--green); }
+.badge-red { background: var(--red-dim); color: var(--red); }
+.badge-amber { background: var(--amber-dim); color: var(--amber); }
+.badge-blue { background: var(--accent-dim); color: var(--accent); }
+.badge-purple { background: var(--purple-dim); color: var(--purple); }
+
+/* FORMS */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+input, select, textarea {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+input::placeholder { color: var(--text2); }
+
+.btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-blue { background: var(--accent); color: white; }
+.btn-blue:hover { opacity: 0.85; }
+.btn-green { background: var(--green); color: #052e16; }
+.btn-green:hover { opacity: 0.85; }
+.btn-red { background: var(--red); color: white; }
+.btn-red:hover { opacity: 0.85; }
+.btn-ghost { background: var(--bg3); color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+
+/* SHOP GRID */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+
+.shop-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.shop-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+.shop-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.shop-name { font-family: var(--font-display); font-size: 17px; font-weight: 600; }
+.shop-owner { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.shop-stats { display: flex; gap: 16px; margin-top: 12px; }
+.shop-stat { font-size: 12px; color: var(--text2); }
+.shop-stat span { color: var(--text); font-weight: 500; }
+
+/* NPC CARDS */
+.npc-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.npc-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+.npc-avatar.state { background: var(--accent-dim); }
+.npc-avatar.police { background: rgba(59,130,246,0.2); }
+.npc-avatar.hospital { background: var(--red-dim); }
+.npc-avatar.mafia { background: var(--purple-dim); }
+
+.npc-info { flex: 1; }
+.npc-name { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.npc-type { font-size: 12px; color: var(--text2); }
+.npc-budget { font-size: 13px; color: var(--green); font-weight: 500; margin-top: 4px; }
+.npc-actions { display: flex; gap: 8px; }
+
+/* TRANSFER MODAL */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  display: none;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 32px;
+  width: 440px;
+  max-width: 90vw;
+}
+.modal-title { font-family: var(--font-display); font-size: 22px; font-weight: 700; margin-bottom: 24px; }
+.modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+
+/* TOAST */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 14px 20px;
+  font-size: 14px;
+  z-index: 9999;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-color: var(--green); }
+.toast.error { border-color: var(--red); }
+
+/* SERVER REGISTER */
+.register-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.server-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.server-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.server-card:hover { border-color: var(--accent); }
+.server-card-name { font-family: var(--font-display); font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.server-card-desc { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+.server-card-meta { display: flex; gap: 12px; }
+.server-meta-item { font-size: 12px; color: var(--text2); }
+.server-meta-item span { color: var(--text); }
+
+/* LOADING */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--text2);
+  font-size: 14px;
+  gap: 12px;
+}
+.spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ECONOMY CHART */
+.chart-bar-wrap { margin: 8px 0; }
+.chart-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.chart-bar-track { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.chart-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+
+/* TRANSACTION LIST */
+.tx-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.tx-item:last-child { border-bottom: none; }
+.tx-icon {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.tx-info { flex: 1; }
+.tx-desc { font-size: 14px; font-weight: 500; }
+.tx-time { font-size: 12px; color: var(--text2); }
+.tx-amount { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.tx-amount.in { color: var(--green); }
+.tx-amount.out { color: var(--red); }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; padding: 16px; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 1100px) { .two-col { grid-template-columns: 1fr; } }
+
+.empty {
+  text-align: center;
+  padding: 40px;
+  color: var(--text2);
+  font-size: 14px;
+}
+.empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+/* COOKIE BANNER */
+.cookie-banner {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--border2);
+  padding: 20px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  z-index: 99999;
+  box-shadow: 0 -8px 32px rgba(0,0,0,0.4);
+  transform: translateY(0);
+  transition: transform 0.4s ease;
+  flex-wrap: wrap;
+}
+.cookie-banner.hidden { transform: translateY(110%); }
+.cookie-text { font-size: 13px; color: var(--text2); line-height: 1.6; flex: 1; min-width: 200px; }
+.cookie-text a { color: var(--accent); text-decoration: none; }
+.cookie-text strong { color: var(--text); }
+.cookie-actions { display: flex; gap: 10px; flex-shrink: 0; }
+.btn-cookie-accept {
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn-cookie-accept:hover { opacity: 0.85; }
+.btn-cookie-decline {
+  background: var(--bg3);
+  color: var(--text2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-cookie-decline:hover { color: var(--text); }
+
+/* PRIVACY MODAL */
+.privacy-modal {
+  max-width: 680px;
+  width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+.privacy-modal::-webkit-scrollbar { width: 6px; }
+.privacy-modal::-webkit-scrollbar-track { background: transparent; }
+.privacy-modal::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+.privacy-modal h2 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  color: var(--text);
+}
+.privacy-modal h3 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 20px 0 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.privacy-modal p {
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.7;
+  margin-bottom: 8px;
+}
+.privacy-modal ul {
+  margin: 6px 0 10px 18px;
+  font-size: 13px;
+  color: var(--text2);
+  line-height: 1.7;
+}
+.privacy-modal .privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--green-dim);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--green);
+  margin-bottom: 16px;
+}
+.privacy-modal .privacy-section {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.privacy-modal .privacy-table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+  margin: 8px 0 12px;
+}
+.privacy-modal .privacy-table th {
+  background: var(--bg3);
+  color: var(--text2);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border2);
+}
+.privacy-modal .privacy-table td {
+  padding: 8px 12px;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  font-size: 12px;
+}
+.privacy-modal .privacy-table tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<!-- COOKIE BANNER -->
+<div id="cookie-banner" class="cookie-banner hidden">
+  <div class="cookie-text">
+    <strong>🍪 Diese Seite verwendet Cookies & lokalen Speicher.</strong><br>
+    Wir speichern deine Supabase-Verbindungsdaten lokal in deinem Browser, damit du dich nicht jedes Mal neu einloggen musst. Es werden keine Daten an Dritte weitergegeben.
+    <a href="#" onclick="openPrivacyModal(); return false;" style="margin-left:6px;">Datenschutzerklärung lesen →</a>
+  </div>
+  <div class="cookie-actions">
+    <button class="btn-cookie-decline" onclick="declineCookies()">Ablehnen</button>
+    <button class="btn-cookie-accept" onclick="acceptCookies()">Akzeptieren ✓</button>
+  </div>
+</div>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-box">
+    <div class="setup-logo">ERLC <span>ECO</span></div>
+    <div class="setup-sub">Economy Platform für Roblox RP Server</div>
+
+    <div id="setup-step-1">
+
+      <div id="saved-hint" class="saved-hint">
+        <span>✓ Gespeicherte Verbindung geladen</span>
+        <button onclick="clearSavedCredentials()">Zurücksetzen</button>
+      </div>
+
+      <div class="setup-label">Supabase Project URL</div>
+      <input type="text" class="setup-input" id="sb-url" placeholder="https://xxxxx.supabase.co">
+
+      <div class="setup-label">Supabase Anon Key</div>
+      <input type="text" class="setup-input" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIs...">
+      <div class="setup-hint">
+        Zu finden in deinem <a href="https://supabase.com/dashboard" target="_blank">Supabase Dashboard</a> → Settings → API.<br>
+        Noch kein Supabase? Kostenlos registrieren und das SQL Schema einfügen.
+      </div>
+
+      <div class="setup-label">Dein Roblox Username</div>
+      <input type="text" class="setup-input" id="setup-username" placeholder="MeinRobloxName">
+
+      <button class="btn-primary" onclick="connectSupabase()">Verbinden & Starten →</button>
+    </div>
+
+    <div id="setup-demo" style="margin-top:16px; text-align:center;">
+      <button onclick="startDemo()" style="background:none;border:none;color:var(--text2);font-size:13px;cursor:pointer;text-decoration:underline;">
+        Demo ohne Supabase starten
+      </button>
+    </div>
+    <div style="margin-top:16px;text-align:center;padding-top:16px;border-top:1px solid var(--border);">
+      <a href="#" onclick="openPrivacyModal(); return false;" style="color:var(--text2);font-size:12px;text-decoration:none;opacity:0.7;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text2)'">🔒 Datenschutzerklärung</a>
+    </div>
+  </div>
+</div>
+
+<!-- PRIVACY MODAL -->
+<div id="modal-privacy" class="modal-overlay">
+  <div class="modal privacy-modal">
+    <h2>🔒 Datenschutzerklärung</h2>
+
+    <div class="privacy-badge">✓ Keine Weitergabe an Dritte &nbsp;|&nbsp; ✓ Nur lokale Speicherung</div>
+
+    <p>Diese Datenschutzerklärung informiert dich darüber, welche Daten die <strong>ERLC Economy Platform</strong> verarbeitet, wie sie gespeichert werden und welche Rechte du hast.</p>
+
+    <div class="privacy-section">
+      <h3>1. Verantwortliche Stelle</h3>
+      <p>Diese Anwendung ist ein privates, nicht-kommerzielles Tool für Roblox-Rollenspiel-Server. Es gibt keinen zentralen Serverbetreiber – jede Instanz wird vom jeweiligen Nutzer selbst über sein eigenes Supabase-Projekt betrieben.</p>
+    </div>
+
+    <div class="privacy-section">
+      <h3>2. Welche Daten werden gespeichert?</h3>
+      <table class="privacy-table">
+        <thead><tr><th>Datenkategorie</th><th>Speicherort</th><th>Zweck</th><th>Dauer</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Supabase URL & API-Key</td>
+            <td>Lokaler Browser-Speicher (localStorage)</td>
+            <td>Automatisches Einloggen ohne erneute Eingabe</td>
+            <td>Bis zur manuellen Löschung oder Ablehnung</td>
+          </tr>
+          <tr>
+            <td>Roblox-Username</td>
+            <td>Lokaler Browser-Speicher + Supabase DB</td>
+            <td>Nutzeridentifikation im Spiel</td>
+            <td>Bis zur Löschung des Eintrags in deiner DB</td>
+          </tr>
+          <tr>
+            <td>Kontostand, Transaktionen, Jobs</td>
+            <td>Deine eigene Supabase-Datenbank</td>
+            <td>Spielwirtschaft-Verwaltung</td>
+            <td>Solange dein Supabase-Projekt existiert</td>
+          </tr>
+          <tr>
+            <td>Cookie-Zustimmung</td>
+            <td>Lokaler Browser-Speicher (localStorage)</td>
+            <td>Speichert deine Entscheidung zum Cookie-Banner</td>
+            <td>Bis zur manuellen Löschung</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="privacy-section">
+      <h3>3. Weitergabe an Dritte</h3>
+      <p>Es werden <strong>keine</strong> Daten an Dritte weitergegeben. Alle Daten fließen ausschließlich zwischen deinem Browser und deiner eigenen Supabase-Datenbank. Dritte Dienste, die indirekt genutzt werden:</p>
+      <ul>
+        <li><strong>Supabase</strong> (supabase.com) – dein selbst gewählter Datenbankdienst. Für deren Datenschutz gilt <a href="https://supabase.com/privacy" target="_blank" style="color:var(--accent);">supabase.com/privacy</a>.</li>
+        <li><strong>Google Fonts</strong> – zum Laden der Schriftarten (Rajdhani, DM Sans). Dabei wird deine IP-Adresse an Google übertragen. Alternativ kannst du die Fonts lokal einbinden.</li>
+        <li><strong>unpkg.com</strong> – CDN für die Supabase JS-Bibliothek.</li>
+      </ul>
+    </div>
+
+    <div class="privacy-section">
+      <h3>4. Lokaler Speicher (localStorage)</h3>
+      <p>Wenn du dem Cookie-Banner zustimmst, speichert die App folgende Einträge in deinem Browser-localStorage:</p>
+      <ul>
+        <li><code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:11px;">erlc_cookie_consent</code> – deine Zustimmung oder Ablehnung</li>
+        <li><code style="background:var(--bg3);padding:1px 5px;border-radius:4px;font-size:11px;">erlc_credentials</code> – Supabase URL, Key und Username (nur bei Zustimmung)</li>
+      </ul>
+      <p>Du kannst diese Daten jederzeit löschen: Im Setup-Screen über „Zurücksetzen", im Browser über die Entwicklertools → Application → Local Storage, oder durch Ablehnen des Cookie-Banners.</p>
+    </div>
+
+    <div class="privacy-section">
+      <h3>5. Deine Rechte</h3>
+      <p>Da du deine eigene Supabase-Datenbank verwendest, hast du jederzeit vollständige Kontrolle über alle gespeicherten Daten. Du kannst:</p>
+      <ul>
+        <li>Alle lokalen Daten über den Browser löschen</li>
+        <li>Deinen Eintrag direkt in deiner Supabase-Datenbank einsehen und löschen</li>
+        <li>Das Supabase-Projekt jederzeit vollständig löschen</li>
+      </ul>
+    </div>
+
+    <div class="privacy-section">
+      <h3>6. Sicherheit</h3>
+      <p>Der Supabase Anon Key ist ein öffentlicher Schlüssel mit eingeschränkten Rechten (Row Level Security). Dennoch solltest du diesen Key niemals mit Dritten teilen und nur in vertrauenswürdigen Umgebungen verwenden.</p>
+    </div>
+
+    <div class="privacy-section">
+      <h3>7. Änderungen dieser Erklärung</h3>
+      <p>Da es sich um ein Open-Source-Projekt handelt, können Änderungen an der Anwendung jederzeit vorgenommen werden. Es wird empfohlen, diese Erklärung bei Updates erneut zu lesen.</p>
+    </div>
+
+    <div class="modal-actions" style="margin-top:28px;">
+      <button class="btn btn-blue" onclick="closeModal('modal-privacy')">Verstanden & Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">ERLC <span>ECO</span></div>
+      <div class="logo-sub">Economy Platform</div>
+    </div>
+
+    <div class="server-selector">
+      <select class="server-select" id="server-select" onchange="switchServer(this.value)">
+        <option value="">Server wählen...</option>
+      </select>
+    </div>
+
+    <div class="nav-section">Übersicht</div>
+    <button class="nav-item active" onclick="showPage('dashboard')">
+      <span class="nav-icon">◈</span> Dashboard
+    </button>
+    <button class="nav-item" onclick="showPage('economy')">
+      <span class="nav-icon">◉</span> Wirtschaft
+    </button>
+    <button class="nav-item" onclick="showPage('transactions')">
+      <span class="nav-icon">⇄</span> Transaktionen
+    </button>
+
+    <div class="nav-section">Markt</div>
+    <button class="nav-item" onclick="showPage('shops')">
+      <span class="nav-icon">▤</span> Shops
+    </button>
+    <button class="nav-item" onclick="showPage('marketplace')">
+      <span class="nav-icon">◫</span> Marktplatz
+    </button>
+    <button class="nav-item" onclick="showPage('npcs')">
+      <span class="nav-icon">◎</span> NPCs
+    </button>
+
+    <div class="nav-section">Server</div>
+    <button class="nav-item" onclick="showPage('jobs')">
+      <span class="nav-icon">◷</span> Jobs
+    </button>
+    <button class="nav-item" onclick="showPage('players')">
+      <span class="nav-icon">◑</span> Spieler
+    </button>
+    <button class="nav-item" onclick="showPage('servers')">
+      <span class="nav-icon">◈</span> Server
+    </button>
+    <button class="nav-item" onclick="showPage('admin')">
+      <span class="nav-icon">⊞</span> Admin
+    </button>
+
+    <div class="sidebar-bottom">
+      <div class="user-badge">
+        <div class="user-avatar" id="sidebar-avatar">?</div>
+        <div>
+          <div class="user-name" id="sidebar-username">-</div>
+          <div class="user-role" id="sidebar-role">Spieler</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub" id="dash-server-name">Kein Server gewählt</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-label">Kontostand</div>
+          <div class="stat-value blue" id="stat-balance">-</div>
+          <div class="stat-sub">Bankkonto</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Bargeld</div>
+          <div class="stat-value green" id="stat-cash">-</div>
+          <div class="stat-sub">In der Tasche</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Ersparnisse</div>
+          <div class="stat-value amber" id="stat-savings">-</div>
+          <div class="stat-sub">Sparkonto</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Aktueller Job</div>
+          <div class="stat-value purple" id="stat-job" style="font-size:18px;">-</div>
+          <div class="stat-sub" id="stat-salary">Kein Job</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <div class="card">
+            <div class="card-title">⇄ Schnellüberweisung</div>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label class="form-label">Empfänger (Roblox Username)</label>
+              <input type="text" id="transfer-to" placeholder="RobloxUsername">
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label">Betrag</label>
+              <input type="number" id="transfer-amount" placeholder="0.00" min="1">
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label">Verwendungszweck (optional)</label>
+              <input type="text" id="transfer-note" placeholder="z.B. Miete, Kaufpreis...">
+            </div>
+            <button class="btn btn-blue" style="width:100%;" onclick="doTransfer()">Überweisen →</button>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">◷ Letzte Transaktionen</div>
+            <div id="recent-tx">
+              <div class="loading"><div class="spinner"></div> Lade...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIRTSCHAFT -->
+    <div class="page" id="page-economy">
+      <div class="page-header">
+        <div class="page-title">Wirtschaft</div>
+        <div class="page-sub">Marktübersicht & Wirtschaftsdaten</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card green">
+          <div class="stat-label">Gesamt im Umlauf</div>
+          <div class="stat-value green" id="eco-total">-</div>
+          <div class="stat-sub">Alle Konten</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Aktive Shops</div>
+          <div class="stat-value blue" id="eco-shops">-</div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-label">Aktive NPCs</div>
+          <div class="stat-value amber" id="eco-npcs">-</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-label">Spieler</div>
+          <div class="stat-value purple" id="eco-players">-</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">◉ Server-Einstellungen</div>
+          <div id="eco-settings">
+            <div class="loading"><div class="spinner"></div> Lade...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">▤ Top Shops</div>
+          <div id="eco-top-shops">
+            <div class="empty"><div class="empty-icon">▤</div>Keine Shops vorhanden</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSAKTIONEN -->
+    <div class="page" id="page-transactions">
+      <div class="page-header">
+        <div class="page-title">Transaktionen</div>
+        <div class="page-sub">Alle Buchungen deines Kontos</div>
+      </div>
+      <div class="card">
+        <div id="all-tx">
+          <div class="loading"><div class="spinner"></div> Lade...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOPS -->
+    <div class="page" id="page-shops">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="page-title">Meine Shops</div>
+          <div class="page-sub">Verwalte deine Geschäfte</div>
+        </div>
+        <button class="btn btn-blue" onclick="openModal('modal-create-shop')">+ Shop erstellen</button>
+      </div>
+      <div id="my-shops-grid" class="shop-grid">
+        <div class="loading"><div class="spinner"></div> Lade...</div>
+      </div>
+    </div>
+
+    <!-- MARKTPLATZ -->
+    <div class="page" id="page-marketplace">
+      <div class="page-header">
+        <div class="page-title">Marktplatz</div>
+        <div class="page-sub">Alle Shops & Preisvergleich</div>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:20px;">
+        <input type="text" id="market-search" placeholder="Item suchen..." oninput="filterMarket()" style="flex:1;">
+        <select id="market-cat" onchange="filterMarket()">
+          <option value="">Alle Kategorien</option>
+          <option value="food">Lebensmittel</option>
+          <option value="weapons">Waffen</option>
+          <option value="vehicles">Fahrzeuge</option>
+          <option value="medical">Medizin</option>
+          <option value="general">Allgemein</option>
+          <option value="drugs">Schwarzmarkt</option>
+        </select>
+      </div>
+      <div id="marketplace-grid" class="shop-grid">
+        <div class="loading"><div class="spinner"></div> Lade...</div>
+      </div>
+    </div>
+
+    <!-- NPCS -->
+    <div class="page" id="page-npcs">
+      <div class="page-header">
+        <div class="page-title">NPC System</div>
+        <div class="page-sub">Automatische Marktteilnehmer</div>
+      </div>
+      <div id="npc-list">
+        <div class="loading"><div class="spinner"></div> Lade...</div>
+      </div>
+    </div>
+
+    <!-- JOBS -->
+    <div class="page" id="page-jobs">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="page-title">Jobs</div>
+          <div class="page-sub">Verfügbare Stellen auf diesem Server</div>
+        </div>
+        <button class="btn btn-blue" onclick="openModal('modal-create-job')">+ Job erstellen</button>
+      </div>
+      <div id="jobs-list">
+        <div class="loading"><div class="spinner"></div> Lade...</div>
+      </div>
+    </div>
+
+    <!-- SPIELER -->
+    <div class="page" id="page-players">
+      <div class="page-header">
+        <div class="page-title">Spieler</div>
+        <div class="page-sub">Alle Mitglieder dieses Servers</div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Spieler</th>
+                <th>Kontostand</th>
+                <th>Bargeld</th>
+                <th>Job</th>
+                <th>Beigetreten</th>
+                <th>Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="players-tbody">
+              <tr><td colspan="6" class="loading"><div class="spinner"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SERVER -->
+    <div class="page" id="page-servers">
+      <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="page-title">Server</div>
+          <div class="page-sub">Registriere deinen ERLC Server oder tritt einem bei</div>
+        </div>
+        <button class="btn btn-blue" onclick="openModal('modal-create-server')">+ Server registrieren</button>
+      </div>
+      <div id="servers-grid" class="server-list">
+        <div class="loading"><div class="spinner"></div> Lade...</div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="page" id="page-admin">
+      <div class="page-header">
+        <div class="page-title">Admin Panel</div>
+        <div class="page-sub">Server-Verwaltung & Wirtschaftskontrolle</div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">⊞ Geld vergeben / abziehen</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Spieler Username</label>
+            <input type="text" id="admin-player" placeholder="RobloxUsername">
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Betrag</label>
+            <input type="number" id="admin-amount" placeholder="0.00">
+          </div>
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">Grund</label>
+            <input type="text" id="admin-reason" placeholder="Admin-Aktion">
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-green" style="flex:1;" onclick="adminGiveMoney()">+ Vergeben</button>
+            <button class="btn btn-red" style="flex:1;" onclick="adminTakeMoney()">− Abziehen</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⊞ Server Einstellungen</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Steuersatz (%)</label>
+            <input type="number" id="admin-tax" placeholder="10" min="0" max="50">
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Zinssatz (%)</label>
+            <input type="number" id="admin-interest" placeholder="2" min="0" max="20">
+          </div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Startguthaben</label>
+            <input type="number" id="admin-start-balance" placeholder="1000">
+          </div>
+          <div class="form-group" style="margin-bottom:16px;">
+            <label class="form-label">NPC Aktivität</label>
+            <select id="admin-npc-level">
+              <option value="low">Niedrig (wenige Spieler genug)</option>
+              <option value="medium" selected>Mittel</option>
+              <option value="high">Hoch (fast immer aktiv)</option>
+            </select>
+          </div>
+          <button class="btn btn-blue" style="width:100%;" onclick="saveServerSettings()">Speichern</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">⊞ NPC Aufträge verwalten</div>
+        <div id="admin-npc-orders">
+          <div class="loading"><div class="spinner"></div> Lade...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-create-server">
+  <div class="modal">
+    <div class="modal-title">Server registrieren</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label class="form-label">Server Name</label>
+        <input type="text" id="new-server-name" placeholder="Liberty County Official">
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Beschreibung</label>
+        <input type="text" id="new-server-desc" placeholder="Kurze Beschreibung">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Währungsname</label>
+        <input type="text" id="new-server-currency" placeholder="Dollar">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Währungssymbol</label>
+        <input type="text" id="new-server-symbol" placeholder="$" maxlength="3">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Startguthaben</label>
+        <input type="number" id="new-server-balance" placeholder="1000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Steuersatz (%)</label>
+        <input type="number" id="new-server-tax" placeholder="10" min="0" max="50">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-blue" onclick="createServer()">Erstellen</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-create-server')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-create-shop">
+  <div class="modal">
+    <div class="modal-title">Shop erstellen</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label class="form-label">Shop Name</label>
+        <input type="text" id="new-shop-name" placeholder="Mein Shop">
+      </div>
+      <div class="form-group full">
+        <label class="form-label">Beschreibung</label>
+        <input type="text" id="new-shop-desc" placeholder="Was verkaufst du?">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kategorie</label>
+        <select id="new-shop-cat">
+          <option value="general">Allgemein</option>
+          <option value="food">Lebensmittel</option>
+          <option value="weapons">Waffen</option>
+          <option value="vehicles">Fahrzeuge</option>
+          <option value="medical">Medizin</option>
+          <option value="drugs">Schwarzmarkt</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Legal?</label>
+        <select id="new-shop-legal">
+          <option value="true">Ja - legaler Shop</option>
+          <option value="false">Nein - Schwarzmarkt</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-blue" onclick="createShop()">Erstellen</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-create-shop')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-create-job">
+  <div class="modal">
+    <div class="modal-title">Job erstellen</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label class="form-label">Bezeichnung</label>
+        <input type="text" id="new-job-name" placeholder="Polizist">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fraktion</label>
+        <select id="new-job-faction">
+          <option value="civilian">Zivilist</option>
+          <option value="police">Polizei</option>
+          <option value="fire">Feuerwehr</option>
+          <option value="ems">EMS</option>
+          <option value="criminal">Kriminell</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gehalt</label>
+        <input type="number" id="new-job-salary" placeholder="500">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gehalt alle X Minuten</label>
+        <input type="number" id="new-job-interval" placeholder="30">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Max. Mitarbeiter</label>
+        <input type="number" id="new-job-max" placeholder="20">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-blue" onclick="createJob()">Erstellen</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-create-job')">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-shop-detail">
+  <div class="modal" style="width:560px;">
+    <div class="modal-title" id="shop-detail-title">Shop</div>
+    <div id="shop-detail-items"></div>
+    <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:20px;">
+      <div class="card-title">+ Item hinzufügen</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Item Name</label>
+          <input type="text" id="item-name" placeholder="Wasser">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preis</label>
+          <input type="number" id="item-price" placeholder="50">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lagerbestand</label>
+          <input type="number" id="item-stock" placeholder="100">
+        </div>
+      </div>
+      <button class="btn btn-green" style="margin-top:12px;" onclick="addItem()">Item hinzufügen</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-shop-detail')">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// =============================================
+// STATE
+// =============================================
+let supabase = null;
+let currentUser = null;
+let currentServer = null;
+let currentAccount = null;
+let demoMode = false;
+let activeShopId = null;
+
+// Demo Daten
+const demoData = {
+  servers: [
+    { id: 's1', name: 'Liberty County Official', description: 'Der originale ERLC Server', currency_name: 'Liberty Dollar', currency_symbol: '$', starting_balance: 2500, tax_rate: 12.5, interest_rate: 2, npc_enabled: true, npc_activity_level: 'medium' },
+    { id: 's2', name: 'German RP Server', description: 'Deutschsprachiger ERLC Server', currency_name: 'Euro', currency_symbol: '€', starting_balance: 1500, tax_rate: 19, interest_rate: 1.5, npc_enabled: true, npc_activity_level: 'high' },
+  ],
+  accounts: { balance: 3250, cash: 450, savings: 1200 },
+  transactions: [
+    { id: 1, type: 'salary', description: 'Gehalt: Polizist', amount: 500, from_user_id: null, to_user_id: 'me', created_at: new Date(Date.now() - 3600000).toISOString() },
+    { id: 2, type: 'transfer', description: 'Miete an Max_RP', amount: -800, from_user_id: 'me', to_user_id: 'other', created_at: new Date(Date.now() - 7200000).toISOString() },
+    { id: 3, type: 'purchase', description: 'Kauf: Wasser (x5)', amount: -25, from_user_id: 'me', to_user_id: 'shop', created_at: new Date(Date.now() - 10800000).toISOString() },
+    { id: 4, type: 'tax', description: 'Einkommensteuer', amount: -62.5, from_user_id: 'me', to_user_id: null, created_at: new Date(Date.now() - 14400000).toISOString() },
+    { id: 5, type: 'npc_sale', description: 'NPC kauft: Brot (x10)', amount: 150, from_user_id: null, to_user_id: 'me', created_at: new Date(Date.now() - 18000000).toISOString() },
+  ],
+  shops: [
+    { id: 'sh1', name: 'Liberty Supermarkt', owner: 'SpielerA', category: 'food', is_legal: true, is_open: true, total_sales: 142 },
+    { id: 'sh2', name: 'Police Arms', owner: 'CopPlayer', category: 'weapons', is_legal: true, is_open: true, total_sales: 87 },
+    { id: 'sh3', name: 'Schwarzer Kanal', owner: '???', category: 'drugs', is_legal: false, is_open: false, total_sales: 23 },
+  ],
+  npcs: [
+    { id: 'n1', name: 'Staatliches Warenhaus', type: 'seller', faction: 'state', current_budget: 42500, is_active: true },
+    { id: 'n2', name: 'Police Supply', type: 'seller', faction: 'police', current_budget: 28000, is_active: true },
+    { id: 'n3', name: 'Schwarzmarkt', type: 'blackmarket', faction: 'mafia', current_budget: 15600, is_active: true },
+    { id: 'n4', name: 'Liberty Hospital', type: 'buyer', faction: 'hospital', current_budget: 35000, is_active: false },
+  ],
+  jobs: [
+    { id: 'j1', name: 'Polizist', faction: 'police', salary: 750, salary_interval_minutes: 30, max_employees: 20 },
+    { id: 'j2', name: 'Feuerwehrmann', faction: 'fire', salary: 650, salary_interval_minutes: 30, max_employees: 15 },
+    { id: 'j3', name: 'Sanitäter (EMS)', faction: 'ems', salary: 600, salary_interval_minutes: 30, max_employees: 15 },
+    { id: 'j4', name: 'Taxifahrer', faction: 'civilian', salary: 300, salary_interval_minutes: 20, max_employees: 30 },
+  ],
+  players: [
+    { username: 'DemoSpieler', balance: 3250, cash: 450, job: 'Polizist', joined: '2024-01-15' },
+    { username: 'Max_RP', balance: 8750, cash: 1200, job: 'Feuerwehrmann', joined: '2024-02-01' },
+    { username: 'LibertyKing', balance: 25000, cash: 500, job: 'Shop Besitzer', joined: '2023-12-10' },
+    { username: 'CopPlayer', balance: 4300, cash: 200, job: 'Polizist', joined: '2024-03-05' },
+  ]
+};
+
+// =============================================
+// INIT
+// =============================================
+// =============================================
+// COOKIE CONSENT
+// =============================================
+function initCookieBanner() {
+  const consent = localStorage.getItem('erlc_cookie_consent');
+  if (!consent) {
+    // Kurz warten, dann Banner einblenden
+    setTimeout(() => {
+      document.getElementById('cookie-banner').classList.remove('hidden');
+    }, 600);
+  }
+}
+
+function acceptCookies() {
+  localStorage.setItem('erlc_cookie_consent', 'accepted');
+  document.getElementById('cookie-banner').classList.add('hidden');
+  loadSavedCredentials();
+}
+
+function declineCookies() {
+  localStorage.setItem('erlc_cookie_consent', 'declined');
+  // Alle gespeicherten Daten löschen
+  localStorage.removeItem('erlc_credentials');
+  document.getElementById('cookie-banner').classList.add('hidden');
+  document.getElementById('saved-hint').style.display = 'none';
+}
+
+// =============================================
+// LOCALSTORAGE: Credentials speichern & laden
+// =============================================
+function loadSavedCredentials() {
+  const consent = localStorage.getItem('erlc_cookie_consent');
+  if (consent !== 'accepted') return;
+
+  const saved = JSON.parse(localStorage.getItem('erlc_credentials') || '{}');
+  if (saved.url) document.getElementById('sb-url').value = saved.url;
+  if (saved.key) document.getElementById('sb-key').value = saved.key;
+  if (saved.username) document.getElementById('setup-username').value = saved.username;
+  if (saved.url && saved.key && saved.username) {
+    document.getElementById('saved-hint').style.display = 'flex';
+  }
+}
+
+function saveCredentials(url, key, username) {
+  const consent = localStorage.getItem('erlc_cookie_consent');
+  if (consent !== 'accepted') return;
+  localStorage.setItem('erlc_credentials', JSON.stringify({ url, key, username }));
+}
+
+function clearSavedCredentials() {
+  localStorage.removeItem('erlc_credentials');
+  document.getElementById('sb-url').value = '';
+  document.getElementById('sb-key').value = '';
+  document.getElementById('setup-username').value = '';
+  document.getElementById('saved-hint').style.display = 'none';
+  showToast('Gespeicherte Daten gelöscht!', 'success');
+}
+
+async function connectSupabase() {
+  const url = document.getElementById('sb-url').value.trim();
+  const key = document.getElementById('sb-key').value.trim();
+  const username = document.getElementById('setup-username').value.trim();
+
+  if (!url || !key || !username) {
+    showToast('Bitte alle Felder ausfüllen!', 'error'); return;
+  }
+
+  try {
+    supabase = window.supabase.createClient(url, key);
+    const { data, error } = await supabase.from('servers').select('id').limit(1);
+    if (error) throw error;
+
+    // Credentials lokal speichern
+    saveCredentials(url, key, username);
+
+    // User anlegen/holen
+    let { data: user } = await supabase.from('users').select('*').eq('roblox_username', username).single();
+    if (!user) {
+      const { data: newUser, error: ue } = await supabase.from('users').insert({ roblox_username: username }).select().single();
+      if (ue) throw ue;
+      user = newUser;
+    }
+    currentUser = user;
+    startApp();
+  } catch(e) {
+    showToast('Verbindung fehlgeschlagen: ' + e.message, 'error');
+  }
+}
+
+function startDemo() {
+  demoMode = true;
+  currentUser = { id: 'demo', roblox_username: 'DemoSpieler' };
+  startApp();
+}
+
+function startApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  const uname = currentUser.roblox_username;
+  document.getElementById('sidebar-username').textContent = uname;
+  document.getElementById('sidebar-avatar').textContent = uname.substring(0,2).toUpperCase();
+
+  loadServers();
+}
+
+// =============================================
+// SERVERS
+// =============================================
+async function loadServers() {
+  let servers = [];
+  if (demoMode) {
+    servers = demoData.servers;
+  } else {
+    const { data } = await supabase.from('servers').select('*').order('created_at', { ascending: false });
+    servers = data || [];
+  }
+
+  const sel = document.getElementById('server-select');
+  sel.innerHTML = '<option value="">Server wählen...</option>';
+  servers.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+
+  const grid = document.getElementById('servers-grid');
+  if (!servers.length) {
+    grid.innerHTML = '<div class="empty"><div class="empty-icon">◈</div>Noch keine Server. Erstelle den ersten!</div>';
+    return;
+  }
+  grid.innerHTML = servers.map(s => `
+    <div class="server-card" onclick="joinServer('${s.id}')">
+      <div class="server-card-name">${s.name}</div>
+      <div class="server-card-desc">${s.description || 'Kein Beschreibung'}</div>
+      <div class="server-card-meta">
+        <div class="server-meta-item">Währung: <span>${s.currency_symbol} ${s.currency_name}</span></div>
+        <div class="server-meta-item">Start: <span>${s.currency_symbol}${s.starting_balance}</span></div>
+        <div class="server-meta-item">Steuer: <span>${s.tax_rate}%</span></div>
+      </div>
+    </div>
+  `).join('');
+
+  if (servers.length > 0 && !currentServer) {
+    switchServer(servers[0].id);
+    sel.value = servers[0].id;
+  }
+}
+
+async function switchServer(serverId) {
+  if (!serverId) return;
+
+  if (demoMode) {
+    currentServer = demoData.servers.find(s => s.id === serverId) || demoData.servers[0];
+  } else {
+    const { data } = await supabase.from('servers').select('*').eq('id', serverId).single();
+    currentServer = data;
+  }
+
+  document.getElementById('dash-server-name').textContent = currentServer?.name || '-';
+  loadDashboard();
+  loadEconomy();
+  loadNpcs();
+  loadJobs();
+  loadPlayers();
+  loadShops();
+  loadMarketplace();
+}
+
+async function joinServer(serverId) {
+  if (demoMode) { switchServer(serverId); document.getElementById('server-select').value = serverId; showToast('Server gewechselt!', 'success'); return; }
+  
+  const { error } = await supabase.from('server_members').upsert({
+    server_id: serverId, user_id: currentUser.id, role: 'player'
+  });
+  if (!error) {
+    // create account
+    await supabase.from('accounts').upsert({
+      server_id: serverId, user_id: currentUser.id,
+      balance: currentServer?.starting_balance || 1000,
+      cash: 0, savings: 0
+    });
+    showToast('Server beigetreten!', 'success');
+    switchServer(serverId);
+    document.getElementById('server-select').value = serverId;
+  }
+}
+
+async function createServer() {
+  const name = document.getElementById('new-server-name').value.trim();
+  const desc = document.getElementById('new-server-desc').value.trim();
+  const currency = document.getElementById('new-server-currency').value.trim() || 'Dollar';
+  const symbol = document.getElementById('new-server-symbol').value.trim() || '$';
+  const balance = parseInt(document.getElementById('new-server-balance').value) || 1000;
+  const tax = parseFloat(document.getElementById('new-server-tax').value) || 10;
+
+  if (!name) { showToast('Name fehlt!', 'error'); return; }
+
+  if (demoMode) {
+    demoData.servers.push({ id: 's' + Date.now(), name, description: desc, currency_name: currency, currency_symbol: symbol, starting_balance: balance, tax_rate: tax, npc_enabled: true });
+    closeModal('modal-create-server');
+    loadServers();
+    showToast('Server erstellt! (Demo)', 'success');
+    return;
+  }
+
+  const { error } = await supabase.from('servers').insert({
+    name, description: desc, currency_name: currency, currency_symbol: symbol,
+    starting_balance: balance, tax_rate: tax, owner_id: currentUser.id
+  });
+  if (!error) {
+    closeModal('modal-create-server');
+    loadServers();
+    showToast('Server registriert!', 'success');
+  } else {
+    showToast('Fehler: ' + error.message, 'error');
+  }
+}
+
+// =============================================
+// DASHBOARD
+// =============================================
+async function loadDashboard() {
+  const sym = currentServer?.currency_symbol || '$';
+
+  if (demoMode) {
+    const acc = demoData.accounts;
+    document.getElementById('stat-balance').textContent = sym + acc.balance.toLocaleString();
+    document.getElementById('stat-cash').textContent = sym + acc.cash.toLocaleString();
+    document.getElementById('stat-savings').textContent = sym + acc.savings.toLocaleString();
+    document.getElementById('stat-job').textContent = 'Polizist';
+    document.getElementById('stat-salary').textContent = sym + '750 alle 30 Min.';
+    renderRecentTx(demoData.transactions.slice(0, 5), sym);
+    return;
+  }
+
+  if (!currentServer) return;
+  const { data: acc } = await supabase.from('accounts')
+    .select('*').eq('server_id', currentServer.id).eq('user_id', currentUser.id).single();
+
+  if (acc) {
+    currentAccount = acc;
+    document.getElementById('stat-balance').textContent = sym + acc.balance.toLocaleString();
+    document.getElementById('stat-cash').textContent = sym + acc.cash.toLocaleString();
+    document.getElementById('stat-savings').textContent = sym + acc.savings.toLocaleString();
+  }
+
+  const { data: playerJob } = await supabase.from('player_jobs')
+    .select('*, job:jobs(*)').eq('server_id', currentServer.id).eq('user_id', currentUser.id).eq('status', 'active').single();
+
+  if (playerJob?.job) {
+    document.getElementById('stat-job').textContent = playerJob.job.name;
+    document.getElementById('stat-salary').textContent = sym + playerJob.job.salary + ' alle ' + playerJob.job.salary_interval_minutes + ' Min.';
+  }
+
+  const { data: txs } = await supabase.from('transactions')
+    .select('*').eq('server_id', currentServer.id)
+    .or(`from_user_id.eq.${currentUser.id},to_user_id.eq.${currentUser.id}`)
+    .order('created_at', { ascending: false }).limit(5);
+  renderRecentTx(txs || [], sym);
+}
+
+function renderRecentTx(txs, sym) {
+  const icons = { salary: '💰', transfer: '↗', purchase: '🛒', tax: '🏛', npc_sale: '🤖', npc_purchase: '🤖', interest: '📈', fine: '⚠️' };
+  const container = document.getElementById('recent-tx');
+  if (!txs.length) { container.innerHTML = '<div class="empty"><div class="empty-icon">⇄</div>Keine Transaktionen</div>'; return; }
+  container.innerHTML = txs.map(tx => {
+    const isIn = tx.amount > 0 || tx.to_user_id === currentUser?.id;
+    const amt = Math.abs(tx.amount || 0);
+    const timeAgo = getTimeAgo(tx.created_at);
+    return `<div class="tx-item">
+      <div class="tx-icon" style="background:var(--bg3);">${icons[tx.type] || '•'}</div>
+      <div class="tx-info">
+        <div class="tx-desc">${tx.description || tx.type}</div>
+        <div class="tx-time">${timeAgo}</div>
+      </div>
+      <div class="tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}${sym}${amt.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+}
+
+async function doTransfer() {
+  const to = document.getElementById('transfer-to').value.trim();
+  const amount = parseFloat(document.getElementById('transfer-amount').value);
+  const note = document.getElementById('transfer-note').value.trim();
+
+  if (!to || !amount || amount <= 0) { showToast('Bitte alle Felder ausfüllen!', 'error'); return; }
+  if (!currentServer) { showToast('Kein Server gewählt!', 'error'); return; }
+
+  if (demoMode) {
+    demoData.accounts.balance -= amount;
+    demoData.transactions.unshift({ id: Date.now(), type: 'transfer', description: note || 'Überweisung an ' + to, amount: -amount, from_user_id: 'me', to_user_id: 'other', created_at: new Date().toISOString() });
+    loadDashboard();
+    showToast('Überweisung erfolgreich! (Demo)', 'success');
+    return;
+  }
+
+  const sym = currentServer.currency_symbol;
+  const { data: toUser } = await supabase.from('users').select('id').eq('roblox_username', to).single();
+  if (!toUser) { showToast('Spieler nicht gefunden!', 'error'); return; }
+  if (currentAccount.balance < amount) { showToast('Nicht genug Guthaben!', 'error'); return; }
+
+  await supabase.from('accounts').update({ balance: currentAccount.balance - amount }).eq('id', currentAccount.id);
+  const { data: toAcc } = await supabase.from('accounts').select('*').eq('server_id', currentServer.id).eq('user_id', toUser.id).single();
+  if (toAcc) await supabase.from('accounts').update({ balance: toAcc.balance + amount }).eq('id', toAcc.id);
+
+  await supabase.from('transactions').insert({
+    server_id: currentServer.id, from_user_id: currentUser.id, to_user_id: toUser.id,
+    amount, type: 'transfer', description: note || `Überweisung an ${to}`
+  });
+
+  showToast(`${sym}${amount} an ${to} überwiesen!`, 'success');
+  loadDashboard();
+}
+
+// =============================================
+// ECONOMY
+// =============================================
+async function loadEconomy() {
+  if (!currentServer) return;
+  const sym = currentServer.currency_symbol;
+
+  if (demoMode) {
+    document.getElementById('eco-total').textContent = sym + '142.580';
+    document.getElementById('eco-shops').textContent = '3';
+    document.getElementById('eco-npcs').textContent = '4';
+    document.getElementById('eco-players').textContent = '12';
+    renderEcoSettings(currentServer, sym);
+    return;
+  }
+
+  const [{ count: shopCount }, { count: npcCount }, { count: playerCount }] = await Promise.all([
+    supabase.from('shops').select('*', { count: 'exact', head: true }).eq('server_id', currentServer.id),
+    supabase.from('npcs').select('*', { count: 'exact', head: true }).eq('server_id', currentServer.id),
+    supabase.from('server_members').select('*', { count: 'exact', head: true }).eq('server_id', currentServer.id),
+  ]);
+
+  const { data: accounts } = await supabase.from('accounts').select('balance').eq('server_id', currentServer.id);
+  const total = (accounts || []).reduce((s, a) => s + (a.balance || 0), 0);
+
+  document.getElementById('eco-total').textContent = sym + total.toLocaleString();
+  document.getElementById('eco-shops').textContent = shopCount || 0;
+  document.getElementById('eco-npcs').textContent = npcCount || 0;
+  document.getElementById('eco-players').textContent = playerCount || 0;
+  renderEcoSettings(currentServer, sym);
+}
+
+function renderEcoSettings(s, sym) {
+  document.getElementById('eco-settings').innerHTML = `
+    <div class="chart-bar-wrap">
+      <div class="chart-bar-label"><span>Steuersatz</span><span>${s.tax_rate}%</span></div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${s.tax_rate*2}%;background:var(--amber);"></div></div>
+    </div>
+    <div class="chart-bar-wrap" style="margin-top:12px;">
+      <div class="chart-bar-label"><span>Zinssatz</span><span>${s.interest_rate}%</span></div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${s.interest_rate*5}%;background:var(--green);"></div></div>
+    </div>
+    <div class="chart-bar-wrap" style="margin-top:12px;">
+      <div class="chart-bar-label"><span>NPC Aktivität</span><span>${s.npc_activity_level}</span></div>
+      <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${s.npc_activity_level==='high'?90:s.npc_activity_level==='medium'?55:25}%;background:var(--accent);"></div></div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px;">
+        <span style="color:var(--text2);">Startguthaben</span><span>${sym}${s.starting_balance}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;">
+        <span style="color:var(--text2);">NPCs aktiv</span>
+        <span class="badge ${s.npc_enabled ? 'badge-green' : 'badge-red'}">${s.npc_enabled ? 'Ja' : 'Nein'}</span>
+      </div>
+    </div>
+  `;
+}
+
+// =============================================
+// SHOPS
+// =============================================
+async function loadShops() {
+  let shops = [];
+  if (demoMode) { shops = demoData.shops; }
+  else if (currentServer) {
+    const { data } = await supabase.from('shops').select('*, owner:users(roblox_username)')
+      .eq('server_id', currentServer.id).eq('owner_id', currentUser.id);
+    shops = data || [];
+  }
+
+  const grid = document.getElementById('my-shops-grid');
+  if (!shops.length) {
+    grid.innerHTML = '<div class="empty"><div class="empty-icon">▤</div>Du hast noch keinen Shop. Erstelle deinen ersten!</div>';
+    return;
+  }
+  grid.innerHTML = shops.map(s => renderShopCard(s, true)).join('');
+}
+
+async function loadMarketplace() {
+  let shops = [];
+  if (demoMode) { shops = demoData.shops; }
+  else if (currentServer) {
+    const { data } = await supabase.from('shops').select('*, owner:users(roblox_username)').eq('server_id', currentServer.id);
+    shops = data || [];
+  }
+  window._allShops = shops;
+  renderMarket(shops);
+}
+
+function renderMarket(shops) {
+  const grid = document.getElementById('marketplace-grid');
+  if (!shops.length) { grid.innerHTML = '<div class="empty"><div class="empty-icon">◫</div>Keine Shops vorhanden</div>'; return; }
+  grid.innerHTML = shops.map(s => renderShopCard(s, false)).join('');
+}
+
+function renderShopCard(s, isOwner) {
+  const catColors = { food: 'badge-green', weapons: 'badge-red', drugs: 'badge-purple', medical: 'badge-blue', vehicles: 'badge-amber', general: 'badge-blue' };
+  const catNames = { food: 'Lebensmittel', weapons: 'Waffen', drugs: 'Schwarzmarkt', medical: 'Medizin', vehicles: 'Fahrzeuge', general: 'Allgemein' };
+  return `<div class="shop-card" onclick="${isOwner ? `openShopDetail('${s.id}','${s.name}')` : `openShopDetail('${s.id}','${s.name}')`}">
+    <div class="shop-card-header">
+      <div>
+        <div class="shop-name">${s.name}</div>
+        <div class="shop-owner">von ${s.owner?.roblox_username || s.owner || 'Unbekannt'}</div>
+      </div>
+      <span class="badge ${s.is_open ? 'badge-green' : 'badge-red'}">${s.is_open ? 'Offen' : 'Zu'}</span>
+    </div>
+    <span class="badge ${catColors[s.category] || 'badge-blue'}">${catNames[s.category] || s.category}</span>
+    ${!s.is_legal ? '<span class="badge badge-purple" style="margin-left:6px;">Schwarzmarkt</span>' : ''}
+    <div class="shop-stats">
+      <div class="shop-stat">Verkäufe: <span>${s.total_sales || 0}</span></div>
+    </div>
+  </div>`;
+}
+
+function filterMarket() {
+  const q = document.getElementById('market-search').value.toLowerCase();
+  const cat = document.getElementById('market-cat').value;
+  let shops = window._allShops || demoData.shops;
+  if (q) shops = shops.filter(s => s.name.toLowerCase().includes(q));
+  if (cat) shops = shops.filter(s => s.category === cat);
+  renderMarket(shops);
+}
+
+async function createShop() {
+  const name = document.getElementById('new-shop-name').value.trim();
+  const desc = document.getElementById('new-shop-desc').value.trim();
+  const cat = document.getElementById('new-shop-cat').value;
+  const legal = document.getElementById('new-shop-legal').value === 'true';
+
+  if (!name) { showToast('Name fehlt!', 'error'); return; }
+  if (!currentServer) { showToast('Kein Server gewählt!', 'error'); return; }
+
+  if (demoMode) {
+    demoData.shops.push({ id: 'sh' + Date.now(), name, owner: currentUser.roblox_username, category: cat, is_legal: legal, is_open: true, total_sales: 0 });
+    closeModal('modal-create-shop');
+    loadShops(); loadMarketplace();
+    showToast('Shop erstellt! (Demo)', 'success');
+    return;
+  }
+
+  const { error } = await supabase.from('shops').insert({
+    server_id: currentServer.id, owner_id: currentUser.id,
+    name, description: desc, category: cat, is_legal: legal
+  });
+  if (!error) { closeModal('modal-create-shop'); loadShops(); loadMarketplace(); showToast('Shop erstellt!', 'success'); }
+  else showToast('Fehler: ' + error.message, 'error');
+}
+
+async function openShopDetail(shopId, shopName) {
+  activeShopId = shopId;
+  document.getElementById('shop-detail-title').textContent = shopName;
+  openModal('modal-shop-detail');
+
+  if (demoMode) {
+    document.getElementById('shop-detail-items').innerHTML = `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Preis</th><th>Lager</th><th>Aktion</th></tr></thead>
+        <tbody>
+          <tr><td>Wasser</td><td>$5</td><td>80</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;">Kaufen</button></td></tr>
+          <tr><td>Brot</td><td>$15</td><td>45</td><td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;">Kaufen</button></td></tr>
+        </tbody>
+      </table></div>`;
+    return;
+  }
+
+  const { data: items } = await supabase.from('shop_items').select('*').eq('shop_id', shopId).eq('is_available', true);
+  const sym = currentServer?.currency_symbol || '$';
+  if (!items?.length) { document.getElementById('shop-detail-items').innerHTML = '<div class="empty">Keine Items</div>'; return; }
+  document.getElementById('shop-detail-items').innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>Preis</th><th>Lager</th><th>Aktion</th></tr></thead>
+    <tbody>${items.map(i => `<tr>
+      <td>${i.name}</td>
+      <td>${sym}${i.price}</td>
+      <td>${i.stock}</td>
+      <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="buyItem('${i.id}','${i.name}',${i.price})">Kaufen</button></td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function addItem() {
+  const name = document.getElementById('item-name').value.trim();
+  const price = parseFloat(document.getElementById('item-price').value);
+  const stock = parseInt(document.getElementById('item-stock').value) || 0;
+  if (!name || !price) { showToast('Name und Preis erforderlich!', 'error'); return; }
+
+  if (demoMode) { showToast('Item hinzugefügt! (Demo)', 'success'); return; }
+
+  await supabase.from('shop_items').insert({
+    shop_id: activeShopId, server_id: currentServer.id, name, price, stock
+  });
+  showToast('Item hinzugefügt!', 'success');
+  openShopDetail(activeShopId, document.getElementById('shop-detail-title').textContent);
+}
+
+async function buyItem(itemId, itemName, price) {
+  if (demoMode) { demoData.accounts.balance -= price; showToast(`${itemName} gekauft!`, 'success'); loadDashboard(); return; }
+  showToast(`${itemName} für ${currentServer?.currency_symbol}${price} gekauft!`, 'success');
+}
+
+// =============================================
+// NPCS
+// =============================================
+async function loadNpcs() {
+  let npcs = [];
+  if (demoMode) { npcs = demoData.npcs; }
+  else if (currentServer) {
+    const { data } = await supabase.from('npcs').select('*').eq('server_id', currentServer.id);
+    npcs = data || [];
+  }
+
+  const factionIcon = { state: '🏛', police: '👮', hospital: '🏥', mafia: '💀', military: '⚔️' };
+  const typeLabel = { seller: 'Verkäufer', buyer: 'Käufer', employer: 'Arbeitgeber', blackmarket: 'Schwarzmarkt' };
+  const sym = currentServer?.currency_symbol || '$';
+
+  document.getElementById('npc-list').innerHTML = npcs.map(n => `
+    <div class="npc-card">
+      <div class="npc-avatar ${n.faction}">${factionIcon[n.faction] || '🤖'}</div>
+      <div class="npc-info">
+        <div class="npc-name">${n.name}</div>
+        <div class="npc-type">${typeLabel[n.type] || n.type} · ${n.faction}</div>
+        <div class="npc-budget">Budget: ${sym}${(n.current_budget || 0).toLocaleString()}</div>
+      </div>
+      <div class="npc-actions">
+        <span class="badge ${n.is_active ? 'badge-green' : 'badge-red'}">${n.is_active ? 'Aktiv' : 'Inaktiv'}</span>
+      </div>
+    </div>
+  `).join('') || '<div class="empty"><div class="empty-icon">◎</div>Keine NPCs auf diesem Server</div>';
+
+  document.getElementById('eco-npcs').textContent = npcs.length;
+  document.getElementById('eco-top-shops').innerHTML = '<div class="empty"><div class="empty-icon">▤</div>Lade Shops...</div>';
+}
+
+// =============================================
+// JOBS
+// =============================================
+async function loadJobs() {
+  let jobs = [];
+  if (demoMode) { jobs = demoData.jobs; }
+  else if (currentServer) {
+    const { data } = await supabase.from('jobs').select('*').eq('server_id', currentServer.id);
+    jobs = data || [];
+  }
+
+  const factionColor = { police: 'badge-blue', fire: 'badge-red', ems: 'badge-red', civilian: 'badge-green', criminal: 'badge-purple' };
+  const sym = currentServer?.currency_symbol || '$';
+
+  document.getElementById('jobs-list').innerHTML = `<div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Job</th><th>Fraktion</th><th>Gehalt</th><th>Intervall</th><th>Max.</th><th>Aktion</th></tr></thead>
+    <tbody>${jobs.map(j => `<tr>
+      <td><strong>${j.name}</strong></td>
+      <td><span class="badge ${factionColor[j.faction] || 'badge-blue'}">${j.faction}</span></td>
+      <td>${sym}${j.salary}</td>
+      <td>alle ${j.salary_interval_minutes} Min.</td>
+      <td>${j.max_employees}</td>
+      <td><button class="btn btn-ghost" style="padding:5px 12px;font-size:12px;" onclick="applyJob('${j.id}','${j.name}')">Bewerben</button></td>
+    </tr>`).join('')}</tbody>
+  </table></div></div>`;
+}
+
+async function applyJob(jobId, jobName) {
+  if (demoMode) { document.getElementById('stat-job').textContent = jobName; showToast(`Bewerbung für ${jobName} gesendet!`, 'success'); return; }
+  const { error } = await supabase.from('player_jobs').upsert({
+    server_id: currentServer.id, user_id: currentUser.id, job_id: jobId, status: 'pending'
+  });
+  if (!error) showToast(`Bewerbung für ${jobName} gesendet!`, 'success');
+  else showToast('Fehler: ' + error.message, 'error');
+}
+
+async function createJob() {
+  const name = document.getElementById('new-job-name').value.trim();
+  const faction = document.getElementById('new-job-faction').value;
+  const salary = parseFloat(document.getElementById('new-job-salary').value) || 500;
+  const interval = parseInt(document.getElementById('new-job-interval').value) || 30;
+  const max = parseInt(document.getElementById('new-job-max').value) || 20;
+
+  if (!name) { showToast('Name fehlt!', 'error'); return; }
+
+  if (demoMode) {
+    demoData.jobs.push({ id: 'j' + Date.now(), name, faction, salary, salary_interval_minutes: interval, max_employees: max });
+    closeModal('modal-create-job');
+    loadJobs();
+    showToast('Job erstellt! (Demo)', 'success');
+    return;
+  }
+
+  const { error } = await supabase.from('jobs').insert({
+    server_id: currentServer.id, name, faction, salary,
+    salary_interval_minutes: interval, max_employees: max, created_by: currentUser.id
+  });
+  if (!error) { closeModal('modal-create-job'); loadJobs(); showToast('Job erstellt!', 'success'); }
+  else showToast('Fehler: ' + error.message, 'error');
+}
+
+// =============================================
+// PLAYERS
+// =============================================
+async function loadPlayers() {
+  let players = [];
+  if (demoMode) { players = demoData.players; }
+  else if (currentServer) {
+    const { data } = await supabase.from('server_members')
+      .select('*, user:users(roblox_username), account:accounts(balance, cash)')
+      .eq('server_id', currentServer.id);
+    players = (data || []).map(m => ({
+      username: m.user?.roblox_username,
+      balance: m.account?.balance || 0,
+      cash: m.account?.cash || 0,
+      job: '-',
+      joined: m.joined_at?.split('T')[0]
+    }));
+  }
+
+  const sym = currentServer?.currency_symbol || '$';
+  const tbody = document.getElementById('players-tbody');
+  tbody.innerHTML = players.map(p => `<tr>
+    <td><div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--accent);font-weight:600;">${(p.username||'?').substring(0,2).toUpperCase()}</div>
+      ${p.username || '-'}
+    </div></td>
+    <td style="color:var(--green);">${sym}${(p.balance||0).toLocaleString()}</td>
+    <td>${sym}${(p.cash||0).toLocaleString()}</td>
+    <td>${p.job || '-'}</td>
+    <td style="color:var(--text2);">${p.joined || '-'}</td>
+    <td><button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;">Details</button></td>
+  </tr>`).join('');
+}
+
+// =============================================
+// ADMIN
+// =============================================
+async function adminGiveMoney() {
+  const username = document.getElementById('admin-player').value.trim();
+  const amount = parseFloat(document.getElementById('admin-amount').value);
+  const reason = document.getElementById('admin-reason').value.trim() || 'Admin-Aktion';
+
+  if (!username || !amount) { showToast('Felder ausfüllen!', 'error'); return; }
+  if (demoMode) { showToast(`${currentServer?.currency_symbol}${amount} an ${username} vergeben! (Demo)`, 'success'); return; }
+
+  const { data: user } = await supabase.from('users').select('id').eq('roblox_username', username).single();
+  if (!user) { showToast('Spieler nicht gefunden!', 'error'); return; }
+  const { data: acc } = await supabase.from('accounts').select('*').eq('server_id', currentServer.id).eq('user_id', user.id).single();
+  if (!acc) { showToast('Kein Konto auf diesem Server!', 'error'); return; }
+  await supabase.from('accounts').update({ balance: acc.balance + amount }).eq('id', acc.id);
+  await supabase.from('transactions').insert({ server_id: currentServer.id, to_user_id: user.id, amount, type: 'transfer', description: reason });
+  showToast(`${currentServer?.currency_symbol}${amount} an ${username} vergeben!`, 'success');
+}
+
+async function adminTakeMoney() {
+  const username = document.getElementById('admin-player').value.trim();
+  const amount = parseFloat(document.getElementById('admin-amount').value);
+  const reason = document.getElementById('admin-reason').value.trim() || 'Admin-Aktion';
+
+  if (!username || !amount) { showToast('Felder ausfüllen!', 'error'); return; }
+  if (demoMode) { showToast(`${currentServer?.currency_symbol}${amount} von ${username} abgezogen! (Demo)`, 'success'); return; }
+
+  const { data: user } = await supabase.from('users').select('id').eq('roblox_username', username).single();
+  if (!user) { showToast('Spieler nicht gefunden!', 'error'); return; }
+  const { data: acc } = await supabase.from('accounts').select('*').eq('server_id', currentServer.id).eq('user_id', user.id).single();
+  if (!acc) { showToast('Kein Konto!', 'error'); return; }
+  await supabase.from('accounts').update({ balance: Math.max(0, acc.balance - amount) }).eq('id', acc.id);
+  await supabase.from('transactions').insert({ server_id: currentServer.id, from_user_id: user.id, amount, type: 'fine', description: reason });
+  showToast(`${currentServer?.currency_symbol}${amount} von ${username} abgezogen!`, 'success');
+}
+
+async function saveServerSettings() {
+  const tax = parseFloat(document.getElementById('admin-tax').value);
+  const interest = parseFloat(document.getElementById('admin-interest').value);
+  const startBalance = parseInt(document.getElementById('admin-start-balance').value);
+  const npcLevel = document.getElementById('admin-npc-level').value;
+
+  if (demoMode) {
+    if (currentServer) { currentServer.tax_rate = tax || currentServer.tax_rate; currentServer.npc_activity_level = npcLevel; }
+    showToast('Einstellungen gespeichert! (Demo)', 'success');
+    loadEconomy(); return;
+  }
+
+  const updates = {};
+  if (tax) updates.tax_rate = tax;
+  if (interest) updates.interest_rate = interest;
+  if (startBalance) updates.starting_balance = startBalance;
+  updates.npc_activity_level = npcLevel;
+
+  const { error } = await supabase.from('servers').update(updates).eq('id', currentServer.id);
+  if (!error) { showToast('Einstellungen gespeichert!', 'success'); loadEconomy(); }
+  else showToast('Fehler: ' + error.message, 'error');
+}
+
+// =============================================
+// TRANSACTIONS PAGE
+// =============================================
+async function loadTransactionsPage() {
+  let txs = [];
+  const sym = currentServer?.currency_symbol || '$';
+  if (demoMode) { txs = demoData.transactions; }
+  else if (currentServer) {
+    const { data } = await supabase.from('transactions').select('*')
+      .eq('server_id', currentServer.id)
+      .or(`from_user_id.eq.${currentUser.id},to_user_id.eq.${currentUser.id}`)
+      .order('created_at', { ascending: false }).limit(50);
+    txs = data || [];
+  }
+
+  const icons = { salary: '💰', transfer: '↗', purchase: '🛒', tax: '🏛', npc_sale: '🤖', npc_purchase: '🤖', interest: '📈', fine: '⚠️' };
+  document.getElementById('all-tx').innerHTML = txs.length
+    ? txs.map(tx => {
+        const isIn = tx.amount > 0 || tx.to_user_id === currentUser?.id;
+        return `<div class="tx-item">
+          <div class="tx-icon" style="background:var(--bg3);">${icons[tx.type] || '•'}</div>
+          <div class="tx-info">
+            <div class="tx-desc">${tx.description || tx.type}</div>
+            <div class="tx-time">${getTimeAgo(tx.created_at)}</div>
+          </div>
+          <div class="tx-amount ${isIn ? 'in' : 'out'}">${isIn ? '+' : '-'}${sym}${Math.abs(tx.amount||0).toLocaleString()}</div>
+        </div>`;
+      }).join('')
+    : '<div class="empty"><div class="empty-icon">⇄</div>Keine Transaktionen</div>';
+}
+
+// =============================================
+// UI HELPERS
+// =============================================
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'transactions') loadTransactionsPage();
+  if (name === 'admin') loadAdminNpcOrders();
+}
+
+async function loadAdminNpcOrders() {
+  if (demoMode) {
+    document.getElementById('admin-npc-orders').innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>NPC</th><th>Item</th><th>Menge</th><th>Belohnung</th><th>Status</th><th>Aktion</th></tr></thead>
+      <tbody>
+        <tr><td>Staatliches Warenhaus</td><td>Brot</td><td>20</td><td>$300</td><td><span class="badge badge-amber">Offen</span></td><td><button class="btn btn-green" style="padding:4px 10px;font-size:12px;">Annehmen</button></td></tr>
+        <tr><td>Police Supply</td><td>Handschellen</td><td>5</td><td>$250</td><td><span class="badge badge-blue">Zugewiesen</span></td><td>-</td></tr>
+      </tbody>
+    </table></div>`;
+    return;
+  }
+  if (!currentServer) return;
+  const { data: orders } = await supabase.from('npc_orders').select('*, npc:npcs(name)').eq('server_id', currentServer.id).order('created_at', { ascending: false });
+  const sym = currentServer?.currency_symbol || '$';
+  const stateBadge = { open: 'badge-amber', assigned: 'badge-blue', completed: 'badge-green', expired: 'badge-red' };
+  document.getElementById('admin-npc-orders').innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>NPC</th><th>Item</th><th>Menge</th><th>Belohnung</th><th>Status</th><th>Aktion</th></tr></thead>
+    <tbody>${(orders||[]).map(o => `<tr>
+      <td>${o.npc?.name || '-'}</td>
+      <td>${o.item_name}</td>
+      <td>${o.quantity}</td>
+      <td>${sym}${o.reward}</td>
+      <td><span class="badge ${stateBadge[o.status] || 'badge-blue'}">${o.status}</span></td>
+      <td>${o.status === 'open' ? `<button class="btn btn-green" style="padding:4px 10px;font-size:12px;" onclick="acceptOrder('${o.id}')">Annehmen</button>` : '-'}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+async function acceptOrder(orderId) {
+  if (demoMode) { showToast('Auftrag angenommen! (Demo)', 'success'); return; }
+  await supabase.from('npc_orders').update({ status: 'assigned', assigned_to: currentUser.id }).eq('id', orderId);
+  showToast('Auftrag angenommen!', 'success');
+  loadAdminNpcOrders();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openPrivacyModal() { openModal('modal-privacy'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// Gespeicherte Credentials beim Start laden
+const _cookieConsent = localStorage.getItem('erlc_cookie_consent');
+if (_cookieConsent === 'accepted') {
+  loadSavedCredentials();
+} else {
+  initCookieBanner();
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function getTimeAgo(dateStr) {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Gerade eben';
+  if (mins < 60) return `vor ${mins} Min.`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `vor ${hrs} Std.`;
+  return `vor ${Math.floor(hrs / 24)} Tagen`;
+}
+</script>
+</body>
+</html>
